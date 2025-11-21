@@ -1,0 +1,36 @@
+{
+    "game": {
+        "fps": 60,
+        "state": {
+            "over": "gameover",
+            "paused": "paused",
+            "running": "running",
+            "start": "start"
+        }
+    },
+    "grid": {
+        "column_count": 5,
+        "row_count": 5,
+        "square": {
+            "color": [128, 128, 128],
+            "size": 40,
+            "spacing": 10
+        }
+    },
+    "menu": {
+        "fps": 30
+    },
+    "player": {
+        "size": 40,
+        "speed": 5
+    },
+    "projectile": {
+        "color": [255, 0, 0],
+        "radius": 20,
+        "speed": 8
+    },
+    "screen": {
+        "height": 600,
+        "width": 800
+    }
+}
