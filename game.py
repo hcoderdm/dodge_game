@@ -1,6 +1,7 @@
 # game.py
 
 import pygame
+import numpy as np
 
 from screen import Screen
 from player import Player
@@ -73,24 +74,84 @@ class Game:
         self.reset()
         self.game_state = GAME_STATE_RUNNING
 
+    def get_observation(self):
+        """
+        Returns a numpy array representing the current game state for RL agent.
+        """
+        observation = []
+        for sprite in self.all_sprites:
+            if isinstance(sprite, Player):
+                observation.extend([
+                    sprite.position.x, 
+                    sprite.position.y
+                ])
+            if isinstance(sprite, Projectile):
+                observation.extend([
+                    sprite.position.x,
+                    sprite.position.y,
+                    sprite.velocity.x,
+                    sprite.velocity.y,
+                    sprite.acceleration.x,
+                    sprite.acceleration.y
+                ])
+        return np.array(observation, dtype=np.float32)
+
+    def step(self, action):
+        """
+        Applies an action, updates the game, and returns (obs, reward, done, info).
+        Action: int or custom type (e.g., 0=left, 1=right, 2=up, 3=down, 4=none)
+        """
+        # Map action to player movement
+        self.player.act(action)
+
+        # Update projectiles
+        for sprite in self.all_sprites:
+            sprite.update([])
+
+        # Check collisions
+        done = False
+        for sprite in self.all_sprites:
+            if isinstance(sprite, Projectile):
+                if self.player.rect.colliderect(sprite.rect):
+                    done = True
+                    break
+
+        # Reward: +1 for surviving, -100 for collision
+        reward = 1 if not done else -100
+        observation = self.get_observation()
+        information = {}
+
+        print(observation)
+
+        return observation, reward, done, information
+
+    def reset_env(self):
+        """
+        Resets the game for RL agent and returns initial observation.
+        """
+        self.reset()
+        return self.get_observation()
+
     def run(self):
         """
-        Main game loop.
+        Main game loop using RL-compatible step function.
         """
+        self.reset()
+
         while True:
             if self.game_state == GAME_STATE_START:
                 self.start()
                 continue
-
             if self.game_state == GAME_STATE_PAUSED:
                 self.pause()
                 continue
-
             if self.game_state == GAME_STATE_OVER:
                 self.over()
                 continue
 
             events = pygame.event.get()
+            action = 0
+
             for event in events:
                 if event.type == pygame.QUIT:
                     pygame.quit()
@@ -102,18 +163,20 @@ class Game:
                         self.game_state = GAME_STATE_OVER
                     elif event.key == pygame.K_r:
                         self.reset()
+                    elif event.key == pygame.K_LEFT:
+                        action = 1
+                    elif event.key == pygame.K_RIGHT:
+                        action = 2
+                    elif event.key == pygame.K_UP:
+                        action = 3
+                    elif event.key == pygame.K_DOWN:
+                        action = 4
 
-            self.screen.update(events)
-            for sprite in self.all_sprites:
-                sprite.update(events)
-
-            for sprite in self.all_sprites:
-                if isinstance(sprite, Projectile):
-                    if self.player.rect.colliderect(sprite.rect):
-                        self.game_state = GAME_STATE_OVER
-                        break
+            observation, reward, done, information = self.step(action)
 
             self.screen.render(self.all_sprites)
             pygame.display.flip()
-
             self.clock.tick(GAME_FPS)
+
+            if done:
+                self.game_state = GAME_STATE_OVER

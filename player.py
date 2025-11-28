@@ -17,7 +17,15 @@ class Player(pygame.sprite.Sprite):
     """
     
     """
-    def __init__(self, grid_x, grid_y):
+    ACTION_MAP = {
+        0: None,  # No-op
+        1: 'action_move_left',
+        2: 'action_move_right',
+        3: 'action_move_up',
+        4: 'action_move_down'
+    }
+
+    def __init__(self, grid_x=0, grid_y=0):
         """
         
         """
@@ -25,67 +33,76 @@ class Player(pygame.sprite.Sprite):
 
         self.image = pygame.Surface((PLAYER_SIZE, PLAYER_SIZE))
         self.image.fill((0, 255, 0))
+
+        self.grid_position = pygame.Vector2(grid_x, grid_y)
+        self.position = pygame.Vector2(0, 0)
+        self.position.xy = self._grid_position2position(*self.grid_position.xy)
+
         self.rect = self.image.get_rect()
-        self.grid_pos = pygame.Vector2(grid_x, grid_y)
-        self.update_pixel_position()
+        self.rect.topleft = self.position
 
     def update(self, events):
         """
         
         """
-        for event in events:
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_LEFT:
-                    self.move_left()
-                elif event.key == pygame.K_RIGHT:
-                    self.move_right()
-                elif event.key == pygame.K_UP:
-                    self.move_up()
-                elif event.key == pygame.K_DOWN:
-                    self.move_down()
+        self.position.xy = self._grid_position2position(*self.grid_position.xy)
 
-    def move_left(self):
+        # Round values to prevent floating point errors
+        self.grid_position.xy = tuple(round(i, 4) for i in self.grid_position.xy)
+        self.position.xy = tuple(round(i, 4) for i in self.position.xy)
+
+        self.rect.topleft = self.position
+
+    def act(self, action):
+        """
+        Move player according to action number using ACTION_MAP.
+        """
+        method_name = self.ACTION_MAP.get(action)
+        if method_name:
+            getattr(self, method_name)()
+
+    def action_move_left(self):
         """
         
         """
-        if self.grid_pos.x > 0:
-            self.grid_pos.x -= 1
-            self.update_pixel_position()
+        if self.grid_position.x > 0:
+            self.grid_position.x -= 1
 
-    def move_right(self):
+    def action_move_right(self):
         """
         
         """
-        if self.grid_pos.x < GRID_COLUMN_COUNT - 1:
-            self.grid_pos.x += 1
-            self.update_pixel_position()
+        if self.grid_position.x < GRID_COLUMN_COUNT - 1:
+            self.grid_position.x += 1
 
-    def move_up(self):
+    def action_move_up(self):
         """
         
         """
-        if self.grid_pos.y > 0:
-            self.grid_pos.y -= 1
-            self.update_pixel_position()
+        if self.grid_position.y > 0:
+            self.grid_position.y -= 1
 
-    def move_down(self):
+    def action_move_down(self):
         """
         
         """
-        if self.grid_pos.y < GRID_ROW_COUNT - 1:
-            self.grid_pos.y += 1
-            self.update_pixel_position()
+        if self.grid_position.y < GRID_ROW_COUNT - 1:
+            self.grid_position.y += 1
 
-    def update_pixel_position(self):
+    def _grid_position2position(self, grid_x, grid_y):
         """
         
         """
-        total_grid_size_x = GRID_COLUMN_COUNT * GRID_SQUARE_SIZE + (GRID_COLUMN_COUNT - 1) * GRID_SQUARE_SPACING
-        total_grid_size_y = GRID_ROW_COUNT * GRID_SQUARE_SIZE + (GRID_ROW_COUNT - 1) * GRID_SQUARE_SPACING
-        start_x = (SCREEN_WIDTH - total_grid_size_x) // 2
-        start_y = (SCREEN_HEIGHT - total_grid_size_y) // 2
-        self.rect.x = start_x + int(self.grid_pos.x) * (GRID_SQUARE_SIZE + GRID_SQUARE_SPACING)
-        self.rect.y = start_y + int(self.grid_pos.y) * (GRID_SQUARE_SIZE + GRID_SQUARE_SPACING)
+        grid_size_x = GRID_COLUMN_COUNT * GRID_SQUARE_SIZE + (GRID_COLUMN_COUNT - 1) * GRID_SQUARE_SPACING
+        grid_size_y = GRID_ROW_COUNT * GRID_SQUARE_SIZE + (GRID_ROW_COUNT - 1) * GRID_SQUARE_SPACING
+        
+        grid_offset_x = (SCREEN_WIDTH - grid_size_x) // 2
+        grid_offset_y = (SCREEN_HEIGHT - grid_size_y) // 2
+
+        return (
+            grid_offset_x + grid_x * (GRID_SQUARE_SIZE + GRID_SQUARE_SPACING),
+            grid_offset_y + grid_y * (GRID_SQUARE_SIZE + GRID_SQUARE_SPACING)
+        )
 
     def render(self, surface):
         """

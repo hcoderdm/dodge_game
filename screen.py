@@ -12,6 +12,7 @@ from config import (
     GRID_SQUARE_COLOR
 )
 
+
 class Screen:
     """
 

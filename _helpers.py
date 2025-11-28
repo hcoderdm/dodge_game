@@ -1,6 +1,7 @@
 # helpers.py
 
 import random
+import pygame
 import numpy as np
 
 def bound_biased_random(low, high, strength=0.5):
@@ -13,3 +14,7 @@ def bound_biased_random(low, high, strength=0.5):
 	u = np.random.beta(strength, strength)
 	return low + (high - low) * u
 
+# def round_vector(vector):
+#     """
+# 	Private method to round a pygame.Vector2 to 4 decimals."""
+#     return pygame.Vector2(round(vec.x, 4), round(vec.y, 4))

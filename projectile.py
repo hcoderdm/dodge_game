@@ -5,6 +5,7 @@ import pygame
 import random
 
 from _helpers import bound_biased_random
+
 from config import (
     PROJECTILE_COLOR,
     PROJECTILE_DRAG,
@@ -38,9 +39,7 @@ class Projectile(pygame.sprite.Sprite):
         self.rect.center = self.position
 
     def _initial_position(self):
-        """
-        Private method to determine initial position vector.
-        """
+        """Private method to determine initial position vector."""
         match random.choice(["top", "right", "bottom", "left"]):
             case "top":
                 return pygame.Vector2(random.randint(0, SCREEN_WIDTH), 0)
@@ -52,17 +51,13 @@ class Projectile(pygame.sprite.Sprite):
                 return pygame.Vector2(0, random.randint(0, SCREEN_HEIGHT))
     
     def _initial_velocity(self):
-        """
-        Private method to determine initial velocity vector.
-        """
+        """Private method to determine initial velocity vector."""
         return pygame.Vector2(
             (PROJECTILE_SPEED_MIN + PROJECTILE_SPEED_MAX) / 2, 0
         ).rotate_rad(random.uniform(0, 2 * math.pi))
 
     def _initial_acceleration(self):
-        """
-        Private method to determine initial acceleration vector.
-        """
+        """Private method to determine initial acceleration vector."""
         return pygame.Vector2(
             random.uniform(0.5, PROJECTILE_RESTITUTION), 0
         ).rotate_rad(random.uniform(0, 2 * math.pi))
@@ -71,10 +66,7 @@ class Projectile(pygame.sprite.Sprite):
         """
         Update projectile position, velocity, and acceleration.
         Implements drag and bounce acceleration.
-
         """
-        self.velocity += self.acceleration
-
         # Apply drag (reduce velocity)
         self.velocity *= PROJECTILE_DRAG
 
@@ -112,12 +104,25 @@ class Projectile(pygame.sprite.Sprite):
         # Accelerate on bounce
         if bounced:
             restitution_factor = random.gauss(PROJECTILE_RESTITUTION, PROJECTILE_RESTITUTION * 0.2)
-            bounce_acceleration = self.velocity.normalize() * restitution_factor
-            self.acceleration = bounce_acceleration
+            self.acceleration = self.velocity.normalize() * restitution_factor
         else:
             self.acceleration = pygame.Vector2(0, 0)
 
-        # Render based on current position
+        # Apply acceleration
+        self.velocity += self.acceleration
+
+        # Clamp again after acceleration
+        speed = self.velocity.length()
+        if speed < PROJECTILE_SPEED_MIN:
+            self.velocity.scale_to_length(PROJECTILE_SPEED_MIN)
+        elif speed > PROJECTILE_SPEED_MAX:
+            self.velocity.scale_to_length(PROJECTILE_SPEED_MAX)
+
+        # Round values to prevent floating point errors
+        self.position.xy = tuple(round(i, 4) for i in self.position.xy)
+        self.velocity.xy = tuple(round(i, 4) for i in self.velocity.xy)
+        self.acceleration.xy = tuple(round(i, 4) for i in self.acceleration.xy)
+
         self.rect.center = self.position
 
     def render(self, surface):
