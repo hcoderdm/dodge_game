@@ -2,6 +2,7 @@
 
 import pygame
 
+from _helpers import *
 from config import (
     PLAYER_SIZE,
     GRID_COLUMN_COUNT, 

@@ -2,11 +2,14 @@
 
 import pygame
 import numpy as np
+import random
 
 from screen import Screen
 from player import Player
 from projectile import Projectile
 from menu import StartMenu, PauseMenu, GameOverMenu
+
+from _helpers import *
 from config import (
     GAME_FPS,
     GAME_STATE_START, 
@@ -28,16 +31,22 @@ class Game:
         
         """
         pygame.init()
-
+        
         self.screen = Screen(SCREEN_WIDTH, SCREEN_HEIGHT)
         self.clock = pygame.time.Clock()
         self.game_state = GAME_STATE_START
         self.all_sprites = pygame.sprite.Group()
 
-    def reset(self):
+    def reset(self, seed=None, options=None):
         """
         
         """
+        if not seed:
+            random.seed(seed)
+
+        if not options:
+            pass
+
         self.all_sprites.empty()
 
         self.player = Player(2, 2)
@@ -104,9 +113,12 @@ class Game:
         # Map action to player movement
         self.player.act(action)
 
-        # Update projectiles
+        # Update projectiles with player as target
         for sprite in self.all_sprites:
-            sprite.update([])
+            if isinstance(sprite, Player):
+                sprite.update([])
+            if isinstance(sprite, Projectile):
+                sprite.update([], target=self.player.rect.center)
 
         # Check collisions
         done = False
@@ -121,16 +133,15 @@ class Game:
         observation = self.get_observation()
         information = {}
 
-        print(observation)
-
         return observation, reward, done, information
 
     def reset_env(self):
         """
-        Resets the game for RL agent and returns initial observation.
+        Resets the game for RL agent and returns initial observation and info dict.
         """
         self.reset()
-        return self.get_observation()
+        info = {}
+        return self.get_observation(), info
 
     def run(self):
         """
@@ -176,6 +187,7 @@ class Game:
 
             self.screen.render(self.all_sprites)
             pygame.display.flip()
+            
             self.clock.tick(GAME_FPS)
 
             if done:

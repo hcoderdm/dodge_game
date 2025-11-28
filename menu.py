@@ -2,6 +2,7 @@
 
 import pygame
 
+from _helpers import *
 from config import (
     SCREEN_WIDTH, 
     SCREEN_HEIGHT, 

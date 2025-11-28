@@ -1,7 +1,8 @@
 # main.py
 
-from game import Game
+import pygame
 
+from game import Game
 
 def main():
     """

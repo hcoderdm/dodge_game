@@ -1,52 +1,56 @@
-import numpy as np
+# env.py
 
-class DodgeEnv:
+import numpy as np
+import gymnasium
+from gymnasium import spaces
+import pygame
+
+from game import Game
+
+from _helpers import *
+from config import (
+    GAME_FPS
+)
+
+class DodgeEnv(gymnasium.Env):
     """
-    RL environment for the dodge game.
-    Implements OpenAI Gym-like API: reset, step, render, etc.
+    RL environment for the dodge game compatible with OpenAI Gym and Stable Baselines3.
     """
+    metadata = {'render.modes': ['human']}
+
     def __init__(self):
-        # TODO: Initialize game state, player, projectiles, etc.
+        super().__init__()
+        self.game = Game()
         self.state = None
         self.done = False
         self.reward = 0
         self.info = {}
+        # Define action and observation space
+        self.action_space = spaces.Discrete(5)  # 5 actions: no-op, left, right, up, down
+        # Example: observation is a vector of floats
+        obs, _ = self.game.reset_env()
+        self.observation_space = spaces.Box(low=-np.inf, high=np.inf, shape=obs.shape, dtype=np.float32)
 
-    def reset(self):
-        """Resets the environment to an initial state and returns the initial observation."""
-        # TODO: Reset game state
+    def reset(self, seed=None, options=None):
+        super().reset(seed=seed)
         self.done = False
         self.reward = 0
-        self.state = self._get_observation()
-        return self.state
+        self.state, _ = self.game.reset_env()  # Only return obs, not (obs, info)
+        info = {}
+        return self.state, info
 
     def step(self, action):
-        """
-        Takes an action and returns (next_state, reward, done, info).
-        action: int or custom type representing agent's move
-        """
-        # TODO: Apply action, update game state, calculate reward
-        self.state = self._get_observation()
-        self.reward = self._get_reward()
-        self.done = self._check_done()
-        return self.state, self.reward, self.done, self.info
+        """Take an action and return (next_state, reward, done, info)."""
+        self.state, self.reward, self.done, self.info = self.game.step(action)
+        terminated = self.done
+        truncated = False
+        return self.state, self.reward, terminated, truncated, self.info
 
     def render(self, mode='human'):
         """Optional: Render the game visually."""
-        # TODO: Integrate with pygame or other renderer
-        pass
+        self.game.screen.render(self.game.all_sprites)
+        self.game.clock.tick(GAME_FPS)
+        pygame.display.flip()
 
-    def _get_observation(self):
-        """Returns the current observation (state) for the agent."""
-        # TODO: Return numpy array or dict of relevant game info
-        return np.zeros(10)  # Placeholder
-
-    def _get_reward(self):
-        """Calculates and returns the reward for the current step."""
-        # TODO: Implement reward logic
-        return 0
-
-    def _check_done(self):
-        """Checks if the episode is done (e.g., player hit)."""
-        # TODO: Implement termination condition
-        return False
+    def close(self):
+        pygame.quit()

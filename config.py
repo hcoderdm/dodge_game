@@ -1,18 +1,26 @@
 # config.py
 
-# Loads configuration from config.json
 import json
 import os
 
-# config.py
-# Loads configuration from config.json (lowercase, nested format)
-import json
-import os
 
 _config_path = os.path.join(os.path.dirname(__file__), "config.json")
 with open(_config_path, "r") as f:
 	_cfg = json.load(f)
 
+# --- DQN ---
+DQN_BATCH_SIZE = _cfg["dqn"]["batch_size"]
+DQN_EPSILON_START = _cfg["dqn"]["epsilon"]["start"]
+DQN_EPSILON_END = _cfg["dqn"]["epsilon"]["end"]
+DQN_EPSILON_DECAY = _cfg["dqn"]["epsilon"]["decay"]
+DQN_EPISODE_COUNT_DEFAULT = _cfg["dqn"]["episode_count"]["default"]
+DQN_EPISODE_COUNT_TRAIN = _cfg["dqn"]["episode_count"]["train"]
+DQN_EPISODE_COUNT_TEST = _cfg["dqn"]["episode_count"]["test"]
+DQN_GAMMA = _cfg["dqn"]["gamma"]
+DQN_HIDDEN_SIZE = _cfg["dqn"]["hidden_size"]
+DQN_LEARNING_RATE = _cfg["dqn"]["learning_rate"]
+DQN_MEMORY_SIZE = _cfg["dqn"]["memory_size"]
+DQN_TARGET_UPDATE = _cfg["dqn"]["target_update"]
 
 # --- Game ---
 GAME_FPS = _cfg["game"]["fps"]

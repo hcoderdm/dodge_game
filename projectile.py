@@ -4,8 +4,7 @@ import math
 import pygame
 import random
 
-from _helpers import bound_biased_random
-
+from _helpers import *
 from config import (
     PROJECTILE_COLOR,
     PROJECTILE_DRAG,
@@ -62,10 +61,13 @@ class Projectile(pygame.sprite.Sprite):
             random.uniform(0.5, PROJECTILE_RESTITUTION), 0
         ).rotate_rad(random.uniform(0, 2 * math.pi))
 
-    def update(self, events):
+    def update(self, events, target=None):
         """
         Update projectile position, velocity, and acceleration.
-        Implements drag and bounce acceleration.
+        Implements drag and bounce acceleration. On bounce, projectiles aim toward the target.
+        Args:
+            events: pygame events
+            target: (x, y) tuple to aim at after bounce
         """
         # Apply drag (reduce velocity)
         self.velocity *= PROJECTILE_DRAG
@@ -101,10 +103,18 @@ class Projectile(pygame.sprite.Sprite):
             self.velocity.y *= -1
             bounced = True
 
-        # Accelerate on bounce
-        if bounced:
+        # Accelerate on bounce: aim toward target
+        if bounced and target is not None:
+            direction = pygame.Vector2(target) - self.position
+            if direction.length() > 0:
+                direction = direction.normalize()
+            restitution_factor = random.gauss(PROJECTILE_RESTITUTION, PROJECTILE_RESTITUTION * 0.2)
+            self.acceleration = direction * restitution_factor
+        
+        elif bounced:
             restitution_factor = random.gauss(PROJECTILE_RESTITUTION, PROJECTILE_RESTITUTION * 0.2)
             self.acceleration = self.velocity.normalize() * restitution_factor
+        
         else:
             self.acceleration = pygame.Vector2(0, 0)
 
