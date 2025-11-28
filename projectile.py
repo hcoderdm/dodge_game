@@ -1,43 +1,127 @@
 # projectile.py
+
+import math
 import pygame
 import random
-from config import PROJECTILE_RADIUS, PROJECTILE_COLOR, PROJECTILE_SPEED, SCREEN_WIDTH, SCREEN_HEIGHT
+
+from _helpers import bound_biased_random
+from config import (
+    PROJECTILE_COLOR,
+    PROJECTILE_DRAG,
+    PROJECTILE_RADIUS,
+    PROJECTILE_RESTITUTION,
+    PROJECTILE_SPEED_MIN,
+    PROJECTILE_SPEED_MAX,
+    SCREEN_WIDTH, 
+    SCREEN_HEIGHT
+)
+
 
 class Projectile(pygame.sprite.Sprite):
     """
-    Projectile entity for the game.
-    A circle that moves with a random velocity and bounces off screen edges.
+
     """
     def __init__(self):
+        """
+        Initialize projectile with private methods for position, velocity, and acceleration.
+        """
         super().__init__()
+
         self.image = pygame.Surface((PROJECTILE_RADIUS * 2, PROJECTILE_RADIUS * 2), pygame.SRCALPHA)
         pygame.draw.circle(self.image, PROJECTILE_COLOR, (PROJECTILE_RADIUS, PROJECTILE_RADIUS), PROJECTILE_RADIUS)
-        self.pos = pygame.Vector2(
-            random.randint(PROJECTILE_RADIUS, SCREEN_WIDTH - PROJECTILE_RADIUS),
-            random.randint(PROJECTILE_RADIUS, SCREEN_HEIGHT - PROJECTILE_RADIUS)
-        )
+
+        self.position = self._initial_position()
+        self.velocity = self._initial_velocity()
+        self.acceleration = self._initial_acceleration()
+
         self.rect = self.image.get_rect()
-        self.rect.center = self.pos
-        angle = random.uniform(0, 2 * 3.141592653589793)
-        self.velocity = pygame.Vector2(PROJECTILE_SPEED, 0).rotate_rad(angle)
+        self.rect.center = self.position
+
+    def _initial_position(self):
+        """
+        Private method to determine initial position vector.
+        """
+        match random.choice(["top", "right", "bottom", "left"]):
+            case "top":
+                return pygame.Vector2(random.randint(0, SCREEN_WIDTH), 0)
+            case "right":
+                return pygame.Vector2(SCREEN_WIDTH, random.randint(0, SCREEN_HEIGHT))
+            case "bottom":
+                return pygame.Vector2(random.randint(0, SCREEN_WIDTH), SCREEN_HEIGHT)
+            case "left":
+                return pygame.Vector2(0, random.randint(0, SCREEN_HEIGHT))
+    
+    def _initial_velocity(self):
+        """
+        Private method to determine initial velocity vector.
+        """
+        return pygame.Vector2(
+            (PROJECTILE_SPEED_MIN + PROJECTILE_SPEED_MAX) / 2, 0
+        ).rotate_rad(random.uniform(0, 2 * math.pi))
+
+    def _initial_acceleration(self):
+        """
+        Private method to determine initial acceleration vector.
+        """
+        return pygame.Vector2(
+            random.uniform(0.5, PROJECTILE_RESTITUTION), 0
+        ).rotate_rad(random.uniform(0, 2 * math.pi))
 
     def update(self, events):
-        self.pos += self.velocity
+        """
+        Update projectile position, velocity, and acceleration.
+        Implements drag and bounce acceleration.
+
+        """
+        self.velocity += self.acceleration
+
+        # Apply drag (reduce velocity)
+        self.velocity *= PROJECTILE_DRAG
+
+        # Clamp speed to min/max
+        speed = self.velocity.length()
+        if speed < PROJECTILE_SPEED_MIN:
+            self.velocity.scale_to_length(PROJECTILE_SPEED_MIN)
+        elif speed > PROJECTILE_SPEED_MAX:
+            self.velocity.scale_to_length(PROJECTILE_SPEED_MAX)
+
+        # Update position
+        self.position += self.velocity
+
+        bounced = False
         # Bounce off left/right
-        if self.pos.x - PROJECTILE_RADIUS < 0:
-            self.pos.x = PROJECTILE_RADIUS
+        if self.position.x - PROJECTILE_RADIUS < 0:
+            self.position.x = PROJECTILE_RADIUS
             self.velocity.x *= -1
-        elif self.pos.x + PROJECTILE_RADIUS > SCREEN_WIDTH:
-            self.pos.x = SCREEN_WIDTH - PROJECTILE_RADIUS
+            bounced = True
+        elif self.position.x + PROJECTILE_RADIUS > SCREEN_WIDTH:
+            self.position.x = SCREEN_WIDTH - PROJECTILE_RADIUS
             self.velocity.x *= -1
+            bounced = True
+
         # Bounce off top/bottom
-        if self.pos.y - PROJECTILE_RADIUS < 0:
-            self.pos.y = PROJECTILE_RADIUS
+        if self.position.y - PROJECTILE_RADIUS < 0:
+            self.position.y = PROJECTILE_RADIUS
             self.velocity.y *= -1
-        elif self.pos.y + PROJECTILE_RADIUS > SCREEN_HEIGHT:
-            self.pos.y = SCREEN_HEIGHT - PROJECTILE_RADIUS
+            bounced = True
+        elif self.position.y + PROJECTILE_RADIUS > SCREEN_HEIGHT:
+            self.position.y = SCREEN_HEIGHT - PROJECTILE_RADIUS
             self.velocity.y *= -1
-        self.rect.center = self.pos
+            bounced = True
+
+        # Accelerate on bounce
+        if bounced:
+            restitution_factor = random.gauss(PROJECTILE_RESTITUTION, PROJECTILE_RESTITUTION * 0.2)
+            bounce_acceleration = self.velocity.normalize() * restitution_factor
+            self.acceleration = bounce_acceleration
+        else:
+            self.acceleration = pygame.Vector2(0, 0)
+
+        # Render based on current position
+        self.rect.center = self.position
 
     def render(self, surface):
+        """
+        
+        """
         surface.blit(self.image, self.rect)

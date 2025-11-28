@@ -1,4 +1,5 @@
 # config.py
+
 # Loads configuration from config.json
 import json
 import os
@@ -32,12 +33,15 @@ MENU_FPS = _cfg["menu"]["fps"]
 
 # --- Player ---
 PLAYER_SIZE = _cfg["player"]["size"]
-PLAYER_SPEED = _cfg["player"]["speed"]
 
 # --- Projectile ---
 PROJECTILE_COLOR = tuple(_cfg["projectile"]["color"])
+PROJECTILE_COUNT = _cfg["projectile"]["count"]
+PROJECTILE_DRAG = _cfg["projectile"]["drag"]
 PROJECTILE_RADIUS = _cfg["projectile"]["radius"]
-PROJECTILE_SPEED = _cfg["projectile"]["speed"]
+PROJECTILE_RESTITUTION = _cfg["projectile"]["restitution"]
+PROJECTILE_SPEED_MIN = _cfg["projectile"]["speed"]["min"]
+PROJECTILE_SPEED_MAX = _cfg["projectile"]["speed"]["max"]
 
 # --- Screen ---
 SCREEN_HEIGHT = _cfg["screen"]["height"]

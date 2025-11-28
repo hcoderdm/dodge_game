@@ -1,6 +1,12 @@
 # menu.py
+
 import pygame
-from config import SCREEN_WIDTH, SCREEN_HEIGHT, MENU_FPS
+
+from config import (
+    SCREEN_WIDTH, 
+    SCREEN_HEIGHT, 
+    MENU_FPS
+)
 
 
 class Menu:
