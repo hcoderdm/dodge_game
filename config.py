@@ -19,8 +19,13 @@ DQN_EPISODE_COUNT_TEST = _cfg["dqn"]["episode_count"]["test"]
 DQN_GAMMA = _cfg["dqn"]["gamma"]
 DQN_HIDDEN_SIZE = _cfg["dqn"]["hidden_size"]
 DQN_LEARNING_RATE = _cfg["dqn"]["learning_rate"]
+DQN_MAX_STEPS = _cfg["dqn"]["max_steps"]
 DQN_MEMORY_SIZE = _cfg["dqn"]["memory_size"]
+DQN_REWARD_WEIGHT_CENTER_DISTANCE = _cfg["dqn"]["reward_weight"]["center_distance"]
+DQN_REWARD_WEIGHT_PROJECTILE_DISTANCE = _cfg["dqn"]["reward_weight"]["projectile_distance"]
+DQN_REWARD_WEIGHT_SURVIVAL = _cfg["dqn"]["reward_weight"]["survival"]
 DQN_TARGET_UPDATE = _cfg["dqn"]["target_update"]
+
 
 # --- Game ---
 GAME_FPS = _cfg["game"]["fps"]
@@ -40,7 +45,8 @@ GRID_SQUARE_SPACING = _cfg["grid"]["square"]["spacing"]
 MENU_FPS = _cfg["menu"]["fps"]
 
 # --- Player ---
-PLAYER_SIZE = _cfg["player"]["size"]
+PLAYER_INIT_RECT = _cfg["player"]["init_rect"]
+PLAYER_HITBOX_RECT = _cfg["player"]["hitbox_rect"]
 
 # --- Projectile ---
 PROJECTILE_COLOR = tuple(_cfg["projectile"]["color"])
@@ -52,5 +58,7 @@ PROJECTILE_SPEED_MIN = _cfg["projectile"]["speed"]["min"]
 PROJECTILE_SPEED_MAX = _cfg["projectile"]["speed"]["max"]
 
 # --- Screen ---
-SCREEN_HEIGHT = _cfg["screen"]["height"]
-SCREEN_WIDTH = _cfg["screen"]["width"]
+SCREEN_INIT_RECT = _cfg["screen"]["init_rect"]
+SCREEN_PILLAR_INIT_RECT = _cfg["screen"]["pillar"]["init_rect"]
+SCREEN_PILLAR_TARGET = _cfg["screen"]["pillar"]["target"]
+

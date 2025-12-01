@@ -4,14 +4,16 @@ import pygame
 
 from _helpers import *
 from config import (
-    PLAYER_SIZE,
+    PLAYER_HITBOX_RECT,
+    PLAYER_INIT_RECT,
     GRID_COLUMN_COUNT, 
     GRID_ROW_COUNT, 
     GRID_SQUARE_SIZE, 
     GRID_SQUARE_SPACING, 
-    SCREEN_WIDTH, 
-    SCREEN_HEIGHT
+    SCREEN_INIT_RECT,
+    SCREEN_PILLAR_TARGET
 )
+from screen import PillarGrid
 
 
 class Player(pygame.sprite.Sprite):
@@ -26,20 +28,37 @@ class Player(pygame.sprite.Sprite):
         4: 'action_move_down'
     }
 
+    player_image = None  # Will be loaded after pygame.init()
+
     def __init__(self, grid_x=0, grid_y=0):
         """
         
         """
         super().__init__()
 
-        self.image = pygame.Surface((PLAYER_SIZE, PLAYER_SIZE))
-        self.image.fill((0, 255, 0))
+        # Lazy-load player image once after pygame.init()
+
+        if Player.player_image is None:
+            image = pygame.Surface(PLAYER_INIT_RECT[2:], pygame.SRCALPHA)
+            try:
+                asset = pygame.image.load("assets/pot2.png").convert_alpha()
+                asset = pygame.transform.scale(asset, image.get_size())
+                image.blit(asset, (0,0))
+            except Exception as e:
+                image.fill("#00FF00")
+            Player.player_image = image
+
+        # Load alpha image and blit to self.image
+        self.image = pygame.Surface(PLAYER_INIT_RECT[2:], pygame.SRCALPHA)
+        # self.image.fill("#0000FF")
+        # pygame.draw.rect(self.image, "#00FF00", PLAYER_HITBOX_RECT)
+        pygame.Surface.blit(self.image, Player.player_image)
 
         self.grid_position = pygame.Vector2(grid_x, grid_y)
         self.position = pygame.Vector2(0, 0)
         self.position.xy = self._grid_position2position(*self.grid_position.xy)
 
-        self.rect = self.image.get_rect()
+        self.rect = pygame.rect.Rect(PLAYER_HITBOX_RECT)
         self.rect.topleft = self.position
 
     def update(self, events):
@@ -52,7 +71,7 @@ class Player(pygame.sprite.Sprite):
         self.grid_position.xy = tuple(round(i, 4) for i in self.grid_position.xy)
         self.position.xy = tuple(round(i, 4) for i in self.position.xy)
 
-        self.rect.topleft = self.position
+        self.rect.midbottom = self.position
 
     def act(self, action):
         """
@@ -94,16 +113,11 @@ class Player(pygame.sprite.Sprite):
         """
         
         """
-        grid_size_x = GRID_COLUMN_COUNT * GRID_SQUARE_SIZE + (GRID_COLUMN_COUNT - 1) * GRID_SQUARE_SPACING
-        grid_size_y = GRID_ROW_COUNT * GRID_SQUARE_SIZE + (GRID_ROW_COUNT - 1) * GRID_SQUARE_SPACING
-        
-        grid_offset_x = (SCREEN_WIDTH - grid_size_x) // 2
-        grid_offset_y = (SCREEN_HEIGHT - grid_size_y) // 2
-
-        return (
-            grid_offset_x + grid_x * (GRID_SQUARE_SIZE + GRID_SQUARE_SPACING),
-            grid_offset_y + grid_y * (GRID_SQUARE_SIZE + GRID_SQUARE_SPACING)
-        )
+        # Use the shared grid helper so player aligns with PillarGrid positions
+        x, y = PillarGrid.calc_pillar_position(int(grid_x), int(grid_y))
+        x += SCREEN_PILLAR_TARGET[0]
+        y += SCREEN_PILLAR_TARGET[1]
+        return (x, y)
 
     def render(self, surface):
         """

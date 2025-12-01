@@ -1,5 +1,6 @@
 # dqn.py
 
+
 import argparse
 import pygame
 import numpy as np
@@ -26,7 +27,9 @@ from config import (
     DQN_EPISODE_COUNT_DEFAULT,
     DQN_EPISODE_COUNT_TRAIN,
     DQN_EPISODE_COUNT_TEST,
-    DQN_HIDDEN_SIZE
+    DQN_HIDDEN_SIZE,
+    GAME_FPS,
+    DQN_MAX_STEPS
 )
 
 
@@ -41,6 +44,8 @@ class DQN(nn.Module):
         super().__init__()
         self.net = nn.Sequential(
             nn.Linear(obs_dim, DQN_HIDDEN_SIZE),
+            nn.ReLU(),
+            nn.Linear(DQN_HIDDEN_SIZE, DQN_HIDDEN_SIZE),
             nn.ReLU(),
             nn.Linear(DQN_HIDDEN_SIZE, DQN_HIDDEN_SIZE),
             nn.ReLU(),
@@ -120,7 +125,7 @@ def select_action(state: np.ndarray, policy_net: DQN, epsilon: float, act_dim: i
             return q_values.argmax().item()
 
 
-def train(env, n_episodes=DQN_EPISODE_COUNT_TRAIN):
+def train(env, n_episodes=DQN_EPISODE_COUNT_TRAIN, max_steps=DQN_MAX_STEPS):
     """
     Trains a DQN agent on the provided environment.
     Args:
@@ -137,15 +142,21 @@ def train(env, n_episodes=DQN_EPISODE_COUNT_TRAIN):
     buffer = ReplayBuffer(DQN_MEMORY_SIZE)
 
     epsilon = DQN_EPSILON_START
+    epsilon_decay = n_episodes * DQN_EPSILON_DECAY
     steps_done = 0
 
     for episode in range(n_episodes):
         state, _ = env.reset()
         total_reward = 0
         done = False
+        steps_survived = 0
         while not done:
             action = select_action(state, policy_net, epsilon, act_dim)
             next_state, reward, terminated, truncated, _ = env.step(action)
+            steps_survived += 1
+            # End episode if max_steps reached (truncated, no negative reward)
+            if steps_survived >= max_steps:
+                truncated = True
             done = terminated or truncated
             buffer.push(state, action, reward, next_state, done)
             state = next_state
@@ -174,10 +185,10 @@ def train(env, n_episodes=DQN_EPISODE_COUNT_TRAIN):
                 target_net.load_state_dict(policy_net.state_dict())
 
             # Epsilon decay
-            epsilon = max(DQN_EPSILON_END, DQN_EPSILON_START - steps_done / DQN_EPSILON_DECAY)
+            epsilon = max(DQN_EPSILON_END, DQN_EPSILON_START - steps_done / epsilon_decay)
             steps_done += 1
 
-        print(f"Episode {episode}, Total Reward: {total_reward}")
+        print(f"Episode {episode}, Total Reward: {total_reward}, Steps Survived: {steps_survived} ({(steps_survived/GAME_FPS):.2f} sec)")
 
     # Save model
     os.makedirs("models", exist_ok=True)
@@ -255,29 +266,60 @@ if __name__ == "__main__":
     parser.add_argument('--train', action='store_true', help='Train the DQN agent')
     parser.add_argument('--test', action='store_true', help='Test the DQN agent')
     parser.add_argument('--show', action='store_true', help='Show the DQN agent in real time')
-    parser.add_argument('--model', type=str, default="dodge_dqn_pytorch.pt", help='Path to the trained model')
+    parser.add_argument('--model', type=str, default=None, help='Path to the trained model')
     parser.add_argument('--episodes', type=int, required=False, help='Number of episodes (required for train and test)')
+    parser.add_argument('--max_steps', type=int, default=DQN_MAX_STEPS, help='Maximum steps per episode before truncation')
     args = parser.parse_args()
 
     env = DodgeEnv()
 
+    def get_latest_model():
+        """
+        
+        """
+        models_dir = "models"
+        if not os.path.isdir(models_dir):
+            return None
+        model_files = [f for f in os.listdir(models_dir) if f.startswith("dqn_") and f.endswith(".pt")]
+        if not model_files:
+            return None
+        # Sort by datetime in filename
+        model_files.sort(reverse=True)
+        return os.path.join(models_dir, model_files[0])
+
+    # Training mode
     if args.train:
         if args.episodes is None:
             raise ValueError("--episodes is required for training.")
-        train(env, args.episodes)
+        train(env, args.episodes, max_steps=args.max_steps)
 
+    # Testing mode
     elif args.test:
-        if not args.model:
-            raise ValueError("--model is required for testing.")
+        model_path = args.model
+        # Use latest model if none specified
+        if not model_path:
+            model_path = get_latest_model()
+            if not model_path:
+                print("Error: No trained model found in models/. Please train a model first.")
+                exit(1)
+            print(f"No model specified. Using most recent model: {model_path}")
         if args.episodes is None:
             raise ValueError("--episodes is required for testing.")
-        test(env, args.model, args.episodes)
+        test(env, model_path, args.episodes)
 
+    # Show mode (visualize agent)
     elif args.show:
-        if not args.model:
-            raise ValueError("--model is required for showing.")
-        show(env, args.model)
+        model_path = args.model
+        # Use latest model if none specified
+        if not model_path:
+            model_path = get_latest_model()
+            if not model_path:
+                print("Error: No trained model found in models/. Please train a model first.")
+                exit(1)
+            print(f"No model specified. Using most recent model: {model_path}")
+        show(env, model_path)
 
+    # No valid flag provided
     else:
         print("Error: You must provide one of the flags --train, --test, or --show.")
         exit(1)

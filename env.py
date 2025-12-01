@@ -9,7 +9,8 @@ from game import Game
 
 from _helpers import *
 from config import (
-    GAME_FPS
+    GAME_FPS,
+    GAME_STATE_OVER
 )
 
 class DodgeEnv(gymnasium.Env):

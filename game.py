@@ -11,15 +11,25 @@ from menu import StartMenu, PauseMenu, GameOverMenu
 
 from _helpers import *
 from config import (
+    DQN_REWARD_WEIGHT_CENTER_DISTANCE,
+    DQN_REWARD_WEIGHT_PROJECTILE_DISTANCE,
+    DQN_REWARD_WEIGHT_SURVIVAL,
     GAME_FPS,
     GAME_STATE_START, 
     GAME_STATE_RUNNING, 
     GAME_STATE_PAUSED, 
     GAME_STATE_OVER,
     PROJECTILE_COUNT,
-    SCREEN_WIDTH, 
-    SCREEN_HEIGHT
+    SCREEN_INIT_RECT,
+    GRID_COLUMN_COUNT,
+    GRID_ROW_COUNT,
+    GRID_SQUARE_SIZE,
+    GRID_SQUARE_SPACING
 )
+
+
+screen_diagonal_length = np.sqrt(SCREEN_INIT_RECT[2] ** 2 + SCREEN_INIT_RECT[3] ** 2)
+screen_center = np.array([SCREEN_INIT_RECT[2] / 2.0, SCREEN_INIT_RECT[3] / 2.0])
 
 
 class Game:
@@ -32,7 +42,7 @@ class Game:
         """
         pygame.init()
         
-        self.screen = Screen(SCREEN_WIDTH, SCREEN_HEIGHT)
+        self.screen = Screen(SCREEN_INIT_RECT[2], SCREEN_INIT_RECT[3])
         self.clock = pygame.time.Clock()
         self.game_state = GAME_STATE_START
         self.all_sprites = pygame.sprite.Group()
@@ -91,24 +101,65 @@ class Game:
         for sprite in self.all_sprites:
             if isinstance(sprite, Player):
                 observation.extend([
-                    sprite.position.x, 
-                    sprite.position.y
+                    sprite.position.x / SCREEN_INIT_RECT[2], 
+                    sprite.position.y / SCREEN_INIT_RECT[3]
                 ])
             if isinstance(sprite, Projectile):
                 observation.extend([
-                    sprite.position.x,
-                    sprite.position.y,
-                    sprite.velocity.x,
-                    sprite.velocity.y,
-                    sprite.acceleration.x,
-                    sprite.acceleration.y
+                    sprite.position.x / SCREEN_INIT_RECT[2],
+                    sprite.position.y / SCREEN_INIT_RECT[3],
+                    sprite.velocity.x / SCREEN_INIT_RECT[2],
+                    sprite.velocity.y / SCREEN_INIT_RECT[3],
+                    # sprite.acceleration.x,
+                    # sprite.acceleration.y
                 ])
         return np.array(observation, dtype=np.float32)
+
+    def reward_function(self):
+        """
+        Computes reward based on the sum of distances between the player and all projectiles.
+        Larger distance yields higher reward. Penalize collision strongly.
+        """
+        player_pos = np.array(self.player.rect.center)
+
+        # Incentive for being near the center square
+        grid_dim = np.array([
+            GRID_COLUMN_COUNT * GRID_SQUARE_SIZE + (GRID_COLUMN_COUNT - 1) * GRID_SQUARE_SPACING,
+            GRID_COLUMN_COUNT * GRID_SQUARE_SIZE + (GRID_ROW_COUNT - 1) * GRID_SQUARE_SPACING
+        ])
+        center_dist = (np.abs(player_pos - screen_center) * grid_dim).sum()
+        norm_center_dist = max(1 - (center_dist / np.prod(grid_dim)), 0.0)
+
+        # Incentive for avoiding projectiles
+        total_projectile_dist = 0.0
+        num_projectiles = 0
+        for sprite in self.all_sprites:
+            if isinstance(sprite, Projectile):
+                projectile_position = np.array(sprite.rect.center)
+                projectile_dist = np.linalg.norm(player_pos - projectile_position)
+                total_projectile_dist += projectile_dist
+                num_projectiles += 1
+
+        avg_projectile_dist = total_projectile_dist / max(1, num_projectiles)
+        norm_avg_projectile_dist = np.clip(avg_projectile_dist / screen_diagonal_length, 0.0, 1.0)
+
+        # Combine and weight rewards
+        weighted_reward = (
+            norm_center_dist * DQN_REWARD_WEIGHT_CENTER_DISTANCE + 
+            norm_avg_projectile_dist * DQN_REWARD_WEIGHT_PROJECTILE_DISTANCE + 
+            1 * DQN_REWARD_WEIGHT_SURVIVAL
+        ) / (
+            DQN_REWARD_WEIGHT_CENTER_DISTANCE + 
+            DQN_REWARD_WEIGHT_PROJECTILE_DISTANCE + 
+            DQN_REWARD_WEIGHT_SURVIVAL
+        )
+
+        return weighted_reward
 
     def step(self, action):
         """
         Applies an action, updates the game, and returns (obs, reward, done, info).
-        Action: int or custom type (e.g., 0=left, 1=right, 2=up, 3=down, 4=none)
+        Reward is based on the average distance between player and all projectiles.
         """
         # Map action to player movement
         self.player.act(action)
@@ -128,8 +179,11 @@ class Game:
                     done = True
                     break
 
-        # Reward: +1 for surviving, -100 for collision
-        reward = 1 if not done else -100
+        # Reward: average distance if alive, -100 if collision
+        if not done:
+            reward = self.reward_function()
+        else:
+            reward = -100
         observation = self.get_observation()
         information = {}
 
@@ -185,10 +239,10 @@ class Game:
 
             observation, reward, done, information = self.step(action)
 
+            if done and not pygame.key.get_pressed()[pygame.K_z]:
+                self.game_state = GAME_STATE_OVER
+
             self.screen.render(self.all_sprites)
             pygame.display.flip()
             
             self.clock.tick(GAME_FPS)
-
-            if done:
-                self.game_state = GAME_STATE_OVER

@@ -12,8 +12,7 @@ from config import (
     PROJECTILE_RESTITUTION,
     PROJECTILE_SPEED_MIN,
     PROJECTILE_SPEED_MAX,
-    SCREEN_WIDTH, 
-    SCREEN_HEIGHT
+    SCREEN_INIT_RECT
 )
 
 
@@ -41,25 +40,21 @@ class Projectile(pygame.sprite.Sprite):
         """Private method to determine initial position vector."""
         match random.choice(["top", "right", "bottom", "left"]):
             case "top":
-                return pygame.Vector2(random.randint(0, SCREEN_WIDTH), 0)
+                return pygame.Vector2(random.randint(0, SCREEN_INIT_RECT[2]), 0)
             case "right":
-                return pygame.Vector2(SCREEN_WIDTH, random.randint(0, SCREEN_HEIGHT))
+                return pygame.Vector2(SCREEN_INIT_RECT[2], random.randint(0, SCREEN_INIT_RECT[3]))
             case "bottom":
-                return pygame.Vector2(random.randint(0, SCREEN_WIDTH), SCREEN_HEIGHT)
+                return pygame.Vector2(random.randint(0, SCREEN_INIT_RECT[2]), SCREEN_INIT_RECT[3])
             case "left":
-                return pygame.Vector2(0, random.randint(0, SCREEN_HEIGHT))
+                return pygame.Vector2(0, random.randint(0, SCREEN_INIT_RECT[3]))
     
     def _initial_velocity(self):
         """Private method to determine initial velocity vector."""
-        return pygame.Vector2(
-            (PROJECTILE_SPEED_MIN + PROJECTILE_SPEED_MAX) / 2, 0
-        ).rotate_rad(random.uniform(0, 2 * math.pi))
+        return pygame.Vector2(1, 0).rotate_rad(random.uniform(0, 2 * math.pi))
 
     def _initial_acceleration(self):
         """Private method to determine initial acceleration vector."""
-        return pygame.Vector2(
-            random.uniform(0.5, PROJECTILE_RESTITUTION), 0
-        ).rotate_rad(random.uniform(0, 2 * math.pi))
+        return pygame.Vector2(0, 0)
 
     def update(self, events, target=None):
         """
@@ -88,8 +83,8 @@ class Projectile(pygame.sprite.Sprite):
             self.position.x = PROJECTILE_RADIUS
             self.velocity.x *= -1
             bounced = True
-        elif self.position.x + PROJECTILE_RADIUS > SCREEN_WIDTH:
-            self.position.x = SCREEN_WIDTH - PROJECTILE_RADIUS
+        elif self.position.x + PROJECTILE_RADIUS > SCREEN_INIT_RECT[2]:
+            self.position.x = SCREEN_INIT_RECT[2] - PROJECTILE_RADIUS
             self.velocity.x *= -1
             bounced = True
 
@@ -98,8 +93,8 @@ class Projectile(pygame.sprite.Sprite):
             self.position.y = PROJECTILE_RADIUS
             self.velocity.y *= -1
             bounced = True
-        elif self.position.y + PROJECTILE_RADIUS > SCREEN_HEIGHT:
-            self.position.y = SCREEN_HEIGHT - PROJECTILE_RADIUS
+        elif self.position.y + PROJECTILE_RADIUS > SCREEN_INIT_RECT[3]:
+            self.position.y = SCREEN_INIT_RECT[3] - PROJECTILE_RADIUS
             self.velocity.y *= -1
             bounced = True
 

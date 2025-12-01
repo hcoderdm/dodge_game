@@ -4,8 +4,7 @@ import pygame
 
 from _helpers import *
 from config import (
-    SCREEN_WIDTH, 
-    SCREEN_HEIGHT, 
+    SCREEN_INIT_RECT,
     MENU_FPS
 )
 
@@ -72,8 +71,8 @@ class StartMenu(Menu):
 
         """
         self.surface.fill((0, 0, 0))
-        title_rect = self.title_text.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 - 50))
-        instr_rect = self.instruction_text.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 + 50))
+        title_rect = self.title_text.get_rect(center=(SCREEN_INIT_RECT[2] // 2, SCREEN_INIT_RECT[3] // 2 - 50))
+        instr_rect = self.instruction_text.get_rect(center=(SCREEN_INIT_RECT[2] // 2, SCREEN_INIT_RECT[3] // 2 + 50))
         self.surface.blit(self.title_text, title_rect)
         self.surface.blit(self.instruction_text, instr_rect)
         pygame.display.flip()
@@ -106,8 +105,8 @@ class PauseMenu(Menu):
 
         """
         self.surface.fill((0, 0, 0))
-        title_rect = self.title_text.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 - 50))
-        instr_rect = self.instruction_text.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 + 50))
+        title_rect = self.title_text.get_rect(center=(SCREEN_INIT_RECT[2] // 2, SCREEN_INIT_RECT[3] // 2 - 50))
+        instr_rect = self.instruction_text.get_rect(center=(SCREEN_INIT_RECT[2] // 2, SCREEN_INIT_RECT[3] // 2 + 50))
         self.surface.blit(self.title_text, title_rect)
         self.surface.blit(self.instruction_text, instr_rect)
         pygame.display.flip()
@@ -140,8 +139,8 @@ class GameOverMenu(Menu):
 
         """
         self.surface.fill((0, 0, 0))
-        title_rect = self.title_text.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 - 50))
-        instr_rect = self.instruction_text.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 + 50))
+        title_rect = self.title_text.get_rect(center=(SCREEN_INIT_RECT[2] // 2, SCREEN_INIT_RECT[3] // 2 - 50))
+        instr_rect = self.instruction_text.get_rect(center=(SCREEN_INIT_RECT[2] // 2, SCREEN_INIT_RECT[3] // 2 + 50))
         self.surface.blit(self.title_text, title_rect)
         self.surface.blit(self.instruction_text, instr_rect)
         pygame.display.flip()
