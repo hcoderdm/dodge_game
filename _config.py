@@ -2,9 +2,10 @@
 
 import json
 import os
+import pygame
 
 
-_config_path = os.path.join(os.path.dirname(__file__), "config.json")
+_config_path = os.path.join(os.path.dirname(__file__), "_config.json")
 with open(_config_path, "r") as f:
 	_cfg = json.load(f)
 
@@ -29,6 +30,7 @@ DQN_TARGET_UPDATE = _cfg["dqn"]["target_update"]
 
 # --- Game ---
 GAME_FPS = _cfg["game"]["fps"]
+GAME_SCALE = _cfg["game"]["scale"]
 GAME_STATE_OVER = _cfg["game"]["state"]["over"]
 GAME_STATE_PAUSED = _cfg["game"]["state"]["paused"]
 GAME_STATE_RUNNING = _cfg["game"]["state"]["running"]
@@ -42,23 +44,39 @@ GRID_SQUARE_SIZE = _cfg["grid"]["square"]["size"]
 GRID_SQUARE_SPACING = _cfg["grid"]["square"]["spacing"]
 
 # --- Menu ---
+MENU_ANTIALIASING = _cfg["menu"]["antialiasing"]
 MENU_FPS = _cfg["menu"]["fps"]
 
 # --- Player ---
-PLAYER_INIT_RECT = _cfg["player"]["init_rect"]
-PLAYER_HITBOX_RECT = _cfg["player"]["hitbox_rect"]
+PLAYER_RECT_BODY = pygame.rect.Rect([i * GAME_SCALE for i in _cfg["player"]["rect"]["body"]])
+PLAYER_RECT_IMAGE = pygame.rect.Rect([i * GAME_SCALE for i in _cfg["player"]["rect"]["image"]])
+PLAYER_RECT_SURFACE = pygame.rect.Rect([i * GAME_SCALE for i in _cfg["player"]["rect"]["surface"]])
 
 # --- Projectile ---
 PROJECTILE_COLOR = tuple(_cfg["projectile"]["color"])
 PROJECTILE_COUNT = _cfg["projectile"]["count"]
 PROJECTILE_DRAG = _cfg["projectile"]["drag"]
 PROJECTILE_RADIUS = _cfg["projectile"]["radius"]
+PROJECTILE_RECT_BODY = pygame.rect.Rect([i * GAME_SCALE for i in _cfg["projectile"]["rect"]["body"]])
+PROJECTILE_RECT_IMAGE = pygame.rect.Rect([i * GAME_SCALE for i in _cfg["projectile"]["rect"]["image"]])
+PROJECTILE_RECT_SURFACE = pygame.rect.Rect([i * GAME_SCALE for i in _cfg["projectile"]["rect"]["surface"]])
 PROJECTILE_RESTITUTION = _cfg["projectile"]["restitution"]
 PROJECTILE_SPEED_MIN = _cfg["projectile"]["speed"]["min"]
 PROJECTILE_SPEED_MAX = _cfg["projectile"]["speed"]["max"]
 
 # --- Screen ---
 SCREEN_INIT_RECT = _cfg["screen"]["init_rect"]
+HUD_COLOR_LABEL = tuple(_cfg["screen"]["hud"]["color"]["label"])
+HUD_COLOR_VALUE = tuple(_cfg["screen"]["hud"]["color"]["value"])
+HUD_SPACING = _cfg["screen"]["hud"]["spacing"]
 SCREEN_PILLAR_INIT_RECT = _cfg["screen"]["pillar"]["init_rect"]
 SCREEN_PILLAR_TARGET = _cfg["screen"]["pillar"]["target"]
 
+PILLAR_RECT_BODY = pygame.rect.Rect([i * GAME_SCALE for i in _cfg["screen"]["pillar"]["rect"]["body"]])
+PILLAR_RECT_BOTTOM = pygame.rect.Rect([i * GAME_SCALE for i in _cfg["screen"]["pillar"]["rect"]["bottom"]])
+PILLAR_RECT_IMAGE = pygame.rect.Rect([i * GAME_SCALE for i in _cfg["screen"]["pillar"]["rect"]["image"]])
+PILLAR_RECT_SURFACE = pygame.rect.Rect([i * GAME_SCALE for i in _cfg["screen"]["pillar"]["rect"]["surface"]])
+PILLAR_RECT_TOP = pygame.rect.Rect([i * GAME_SCALE for i in _cfg["screen"]["pillar"]["rect"]["top"]])
+PILLAR_NUM_ROW =  _cfg["screen"]["pillar"]["num"]["row"]
+PILLAR_NUM_COLUMN =  _cfg["screen"]["pillar"]["num"]["column"]
+PILLAR_SPACING = _cfg["screen"]["pillar"]["spacing"]

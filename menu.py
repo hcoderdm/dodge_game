@@ -3,10 +3,11 @@
 import pygame
 
 from _helpers import *
-from config import (
-    SCREEN_INIT_RECT,
+from _config import (
+    MENU_ANTIALIASING,
     MENU_FPS
 )
+from _globals import globals
 
 
 class Menu:
@@ -20,8 +21,8 @@ class Menu:
 
         """
         self.surface = surface
-        self.font = pygame.font.SysFont(None, 72)
-        self.small_font = pygame.font.SysFont(None, 36)
+        self.font = pygame.font.Font("assets/editundo.ttf", 72)
+        self.small_font = pygame.font.Font("assets/editundo.ttf", 36)
 
     def render(self):
         """
@@ -62,8 +63,8 @@ class StartMenu(Menu):
 
         """
         super().__init__(surface)
-        self.title_text = self.font.render("To Dodge?", True, (255, 255, 255))
-        self.instruction_text = self.small_font.render("Press any key to start", True, (200, 200, 200))
+        self.title_text = self.font.render("To Dodge?", MENU_ANTIALIASING, (255, 255, 255))
+        self.instruction_text = self.small_font.render("Press any key to start", MENU_ANTIALIASING, (200, 200, 200))
 
     def render(self):
         """
@@ -71,8 +72,8 @@ class StartMenu(Menu):
 
         """
         self.surface.fill((0, 0, 0))
-        title_rect = self.title_text.get_rect(center=(SCREEN_INIT_RECT[2] // 2, SCREEN_INIT_RECT[3] // 2 - 50))
-        instr_rect = self.instruction_text.get_rect(center=(SCREEN_INIT_RECT[2] // 2, SCREEN_INIT_RECT[3] // 2 + 50))
+        title_rect = self.title_text.get_rect(center=(globals.screen_rect.width // 2, globals.screen_rect.height // 2 - 50))
+        instr_rect = self.instruction_text.get_rect(center=(globals.screen_rect.width // 2, globals.screen_rect.height // 2 + 50))
         self.surface.blit(self.title_text, title_rect)
         self.surface.blit(self.instruction_text, instr_rect)
         pygame.display.flip()
@@ -96,8 +97,8 @@ class PauseMenu(Menu):
 
         """
         super().__init__(surface)
-        self.title_text = self.font.render("Paused", True, (255, 255, 255))
-        self.instruction_text = self.small_font.render("Press [ESCAPE] to resume", True, (200, 200, 200))
+        self.title_text = self.font.render("Paused", MENU_ANTIALIASING, (255, 255, 255))
+        self.instruction_text = self.small_font.render("Press [ESCAPE] to resume", MENU_ANTIALIASING, (200, 200, 200))
 
     def render(self):
         """
@@ -105,8 +106,8 @@ class PauseMenu(Menu):
 
         """
         self.surface.fill((0, 0, 0))
-        title_rect = self.title_text.get_rect(center=(SCREEN_INIT_RECT[2] // 2, SCREEN_INIT_RECT[3] // 2 - 50))
-        instr_rect = self.instruction_text.get_rect(center=(SCREEN_INIT_RECT[2] // 2, SCREEN_INIT_RECT[3] // 2 + 50))
+        title_rect = self.title_text.get_rect(center=(globals.screen_rect.width // 2, globals.screen_rect.height // 2 - 50))
+        instr_rect = self.instruction_text.get_rect(center=(globals.screen_rect.width // 2, globals.screen_rect.height // 2 + 50))
         self.surface.blit(self.title_text, title_rect)
         self.surface.blit(self.instruction_text, instr_rect)
         pygame.display.flip()
@@ -130,8 +131,8 @@ class GameOverMenu(Menu):
 
         """
         super().__init__(surface)
-        self.title_text = self.font.render("Game Over", True, (255, 0, 0))
-        self.instruction_text = self.small_font.render("Press [ENTER] to restart", True, (200, 200, 200))
+        self.title_text = self.font.render("Game Over", MENU_ANTIALIASING, (255, 0, 0))
+        self.instruction_text = self.small_font.render("Press [ENTER] to restart", MENU_ANTIALIASING, (200, 200, 200))
 
     def render(self):
         """
@@ -139,8 +140,8 @@ class GameOverMenu(Menu):
 
         """
         self.surface.fill((0, 0, 0))
-        title_rect = self.title_text.get_rect(center=(SCREEN_INIT_RECT[2] // 2, SCREEN_INIT_RECT[3] // 2 - 50))
-        instr_rect = self.instruction_text.get_rect(center=(SCREEN_INIT_RECT[2] // 2, SCREEN_INIT_RECT[3] // 2 + 50))
+        title_rect = self.title_text.get_rect(center=(globals.screen_rect.width // 2, globals.screen_rect.height // 2 - 50))
+        instr_rect = self.instruction_text.get_rect(center=(globals.screen_rect.width // 2, globals.screen_rect.height // 2 + 50))
         self.surface.blit(self.title_text, title_rect)
         self.surface.blit(self.instruction_text, instr_rect)
         pygame.display.flip()

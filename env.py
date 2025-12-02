@@ -8,7 +8,7 @@ import pygame
 from game import Game
 
 from _helpers import *
-from config import (
+from _config import (
     GAME_FPS,
     GAME_STATE_OVER
 )

@@ -5,33 +5,59 @@ import pygame
 import random
 
 from _helpers import *
-from config import (
+from _config import (
     PROJECTILE_COLOR,
     PROJECTILE_DRAG,
     PROJECTILE_RADIUS,
+    PROJECTILE_RECT_BODY,
+    PROJECTILE_RECT_IMAGE,
+    PROJECTILE_RECT_SURFACE,
     PROJECTILE_RESTITUTION,
     PROJECTILE_SPEED_MIN,
     PROJECTILE_SPEED_MAX,
     SCREEN_INIT_RECT
 )
+from _globals import globals
 
 
 class Projectile(pygame.sprite.Sprite):
-    """
+    rock_image = None
+    _initialized = False
 
-    """
+    @classmethod
+    def _setup(cls):
+        """
+        
+        """
+        # Lazy-load pillar image once after pygame.init()
+        surface = pygame.Surface(PROJECTILE_RECT_SURFACE.size, pygame.SRCALPHA)
+        try:
+            image = pygame.image.load("assets/rock.png").convert_alpha()
+            image = pygame.transform.scale(image, PROJECTILE_RECT_IMAGE.size)
+        except:
+            image = pygame.Surface(PROJECTILE_RECT_IMAGE.size)
+            image.fill("#FF00FF")
+            pygame.draw.circle(image, PROJECTILE_COLOR, (PROJECTILE_RADIUS, PROJECTILE_RADIUS), PROJECTILE_RADIUS)
+        surface.blit(image, PROJECTILE_RECT_IMAGE.topleft)
+        cls.rock_image = surface
+
     def __init__(self):
         """
         Initialize projectile with private methods for position, velocity, and acceleration.
         """
+        if not Projectile._initialized:
+            Projectile._setup()
+            Projectile._initialized = True
+
         super().__init__()
 
-        self.image = pygame.Surface((PROJECTILE_RADIUS * 2, PROJECTILE_RADIUS * 2), pygame.SRCALPHA)
-        pygame.draw.circle(self.image, PROJECTILE_COLOR, (PROJECTILE_RADIUS, PROJECTILE_RADIUS), PROJECTILE_RADIUS)
+        self.image = Projectile.rock_image
 
         self.position = self._initial_position()
         self.velocity = self._initial_velocity()
         self.acceleration = self._initial_acceleration()
+
+        self.angle = 0
 
         self.rect = self.image.get_rect()
         self.rect.center = self.position
@@ -40,13 +66,13 @@ class Projectile(pygame.sprite.Sprite):
         """Private method to determine initial position vector."""
         match random.choice(["top", "right", "bottom", "left"]):
             case "top":
-                return pygame.Vector2(random.randint(0, SCREEN_INIT_RECT[2]), 0)
+                return pygame.Vector2(random.randint(0, globals.screen_rect.width), 0)
             case "right":
-                return pygame.Vector2(SCREEN_INIT_RECT[2], random.randint(0, SCREEN_INIT_RECT[3]))
+                return pygame.Vector2(globals.screen_rect.width, random.randint(0, globals.screen_rect.height))
             case "bottom":
-                return pygame.Vector2(random.randint(0, SCREEN_INIT_RECT[2]), SCREEN_INIT_RECT[3])
+                return pygame.Vector2(random.randint(0, globals.screen_rect.width), globals.screen_rect.height)
             case "left":
-                return pygame.Vector2(0, random.randint(0, SCREEN_INIT_RECT[3]))
+                return pygame.Vector2(0, random.randint(0, globals.screen_rect.height))
     
     def _initial_velocity(self):
         """Private method to determine initial velocity vector."""
@@ -83,8 +109,8 @@ class Projectile(pygame.sprite.Sprite):
             self.position.x = PROJECTILE_RADIUS
             self.velocity.x *= -1
             bounced = True
-        elif self.position.x + PROJECTILE_RADIUS > SCREEN_INIT_RECT[2]:
-            self.position.x = SCREEN_INIT_RECT[2] - PROJECTILE_RADIUS
+        elif self.position.x + PROJECTILE_RADIUS > globals.screen_rect.width:
+            self.position.x = globals.screen_rect.width - PROJECTILE_RADIUS
             self.velocity.x *= -1
             bounced = True
 
@@ -93,8 +119,8 @@ class Projectile(pygame.sprite.Sprite):
             self.position.y = PROJECTILE_RADIUS
             self.velocity.y *= -1
             bounced = True
-        elif self.position.y + PROJECTILE_RADIUS > SCREEN_INIT_RECT[3]:
-            self.position.y = SCREEN_INIT_RECT[3] - PROJECTILE_RADIUS
+        elif self.position.y + PROJECTILE_RADIUS > globals.screen_rect.height:
+            self.position.y = globals.screen_rect.height - PROJECTILE_RADIUS
             self.velocity.y *= -1
             bounced = True
 
@@ -128,10 +154,9 @@ class Projectile(pygame.sprite.Sprite):
         self.velocity.xy = tuple(round(i, 4) for i in self.velocity.xy)
         self.acceleration.xy = tuple(round(i, 4) for i in self.acceleration.xy)
 
-        self.rect.center = self.position
+        # Spin logic: update angle and rotated image
+        self.angle += 5 * speed / PROJECTILE_RADIUS
+        rotated_image = pygame.transform.rotate(Projectile.rock_image, self.angle)
+        self.image = rotated_image
 
-    def render(self, surface):
-        """
-        
-        """
-        surface.blit(self.image, self.rect)
+        self.rect.center = self.position

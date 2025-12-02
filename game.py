@@ -1,8 +1,9 @@
 # game.py
 
-import pygame
 import numpy as np
+import pygame
 import random
+from time import time
 
 from screen import Screen
 from player import Player
@@ -10,7 +11,7 @@ from projectile import Projectile
 from menu import StartMenu, PauseMenu, GameOverMenu
 
 from _helpers import *
-from config import (
+from _config import (
     DQN_REWARD_WEIGHT_CENTER_DISTANCE,
     DQN_REWARD_WEIGHT_PROJECTILE_DISTANCE,
     DQN_REWARD_WEIGHT_SURVIVAL,
@@ -20,16 +21,12 @@ from config import (
     GAME_STATE_PAUSED, 
     GAME_STATE_OVER,
     PROJECTILE_COUNT,
-    SCREEN_INIT_RECT,
-    GRID_COLUMN_COUNT,
-    GRID_ROW_COUNT,
+    PILLAR_NUM_COLUMN,
+    PILLAR_NUM_ROW,
     GRID_SQUARE_SIZE,
     GRID_SQUARE_SPACING
 )
-
-
-screen_diagonal_length = np.sqrt(SCREEN_INIT_RECT[2] ** 2 + SCREEN_INIT_RECT[3] ** 2)
-screen_center = np.array([SCREEN_INIT_RECT[2] / 2.0, SCREEN_INIT_RECT[3] / 2.0])
+from _globals import globals
 
 
 class Game:
@@ -42,7 +39,7 @@ class Game:
         """
         pygame.init()
         
-        self.screen = Screen(SCREEN_INIT_RECT[2], SCREEN_INIT_RECT[3])
+        self.screen = Screen()
         self.clock = pygame.time.Clock()
         self.game_state = GAME_STATE_START
         self.all_sprites = pygame.sprite.Group()
@@ -57,15 +54,24 @@ class Game:
         if not options:
             pass
 
+        # Set 'start' to time() if any is None
+        for key in globals.round_stats:
+            start_time = globals.round_stats[key]["start"]
+            if not start_time is None:
+                globals.round_stats[key]["times"].append(time() - start_time)
+            globals.round_stats[key]["start"] = time()
+
         self.all_sprites.empty()
 
-        self.player = Player(2, 2)
+        self.player = Player(PILLAR_NUM_COLUMN // 2, PILLAR_NUM_ROW // 2)
         self.all_sprites.add(self.player)
 
         for _ in range(PROJECTILE_COUNT):
             self.all_sprites.add(Projectile())
 
         self.game_state = GAME_STATE_RUNNING
+
+        # self.screen.render_start()
 
     def start(self):
         """
@@ -98,21 +104,23 @@ class Game:
         Returns a numpy array representing the current game state for RL agent.
         """
         observation = []
+
         for sprite in self.all_sprites:
             if isinstance(sprite, Player):
                 observation.extend([
-                    sprite.position.x / SCREEN_INIT_RECT[2], 
-                    sprite.position.y / SCREEN_INIT_RECT[3]
+                    sprite.position.x / globals.screen_rect.width, 
+                    sprite.position.y / globals.screen_rect.height
                 ])
             if isinstance(sprite, Projectile):
                 observation.extend([
-                    sprite.position.x / SCREEN_INIT_RECT[2],
-                    sprite.position.y / SCREEN_INIT_RECT[3],
-                    sprite.velocity.x / SCREEN_INIT_RECT[2],
-                    sprite.velocity.y / SCREEN_INIT_RECT[3],
+                    sprite.position.x / globals.screen_rect.width,
+                    sprite.position.y / globals.screen_rect.height,
+                    sprite.velocity.x / globals.screen_rect.width,
+                    sprite.velocity.y / globals.screen_rect.height
                     # sprite.acceleration.x,
                     # sprite.acceleration.y
                 ])
+        
         return np.array(observation, dtype=np.float32)
 
     def reward_function(self):
@@ -120,12 +128,15 @@ class Game:
         Computes reward based on the sum of distances between the player and all projectiles.
         Larger distance yields higher reward. Penalize collision strongly.
         """
+        screen_size = np.array(globals.screen_rect.size)
+        screen_diagonal_length = np.sqrt((screen_size ** 2).sum())
+        screen_center = np.array(screen_size / 2.0)
         player_pos = np.array(self.player.rect.center)
 
         # Incentive for being near the center square
         grid_dim = np.array([
-            GRID_COLUMN_COUNT * GRID_SQUARE_SIZE + (GRID_COLUMN_COUNT - 1) * GRID_SQUARE_SPACING,
-            GRID_COLUMN_COUNT * GRID_SQUARE_SIZE + (GRID_ROW_COUNT - 1) * GRID_SQUARE_SPACING
+            PILLAR_NUM_COLUMN * GRID_SQUARE_SIZE + (PILLAR_NUM_COLUMN - 1) * GRID_SQUARE_SPACING,
+            PILLAR_NUM_COLUMN * GRID_SQUARE_SIZE + (PILLAR_NUM_ROW - 1) * GRID_SQUARE_SPACING
         ])
         center_dist = (np.abs(player_pos - screen_center) * grid_dim).sum()
         norm_center_dist = max(1 - (center_dist / np.prod(grid_dim)), 0.0)
@@ -201,8 +212,6 @@ class Game:
         """
         Main game loop using RL-compatible step function.
         """
-        self.reset()
-
         while True:
             if self.game_state == GAME_STATE_START:
                 self.start()
@@ -242,6 +251,7 @@ class Game:
             if done and not pygame.key.get_pressed()[pygame.K_z]:
                 self.game_state = GAME_STATE_OVER
 
+            self.screen.update(events)
             self.screen.render(self.all_sprites)
             pygame.display.flip()
             

@@ -15,7 +15,7 @@ from datetime import datetime
 from env import DodgeEnv
 
 from _helpers import *
-from config import (
+from _config import (
     DQN_GAMMA,
     DQN_LEARNING_RATE,
     DQN_BATCH_SIZE,

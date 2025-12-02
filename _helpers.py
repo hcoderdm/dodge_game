@@ -10,8 +10,8 @@ def pot_mask():
     pygame.init()
     pygame.display.set_mode((1, 1))  # Dummy surface for convert_alpha
 
-    SRC_PATH = os.path.join("assets", "pot.png")
-    DST_PATH = os.path.join("assets", "pot2.png")
+    SRC_PATH = os.path.join("assets", "rock.png")
+    DST_PATH = os.path.join("assets", "rock2.png")
 
     # Load source image
     src_img = pygame.image.load(SRC_PATH).convert_alpha()
