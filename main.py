@@ -101,22 +101,18 @@ if __name__ == "__main__":
 
     .. code-block:: bash
 
-        python main.py [--model [path/to/model.pt]] [--projectile-count N]
+        python main.py [--model [path/to/model.pt]]
 
     **Options:**
-
-    - ``--projectile-count N`` (optional):
-        - If supplied, updates the value of ``projectile.count`` in ``_config.json`` and reloads ``_config.py`` so all globals reflect the new value.
-        - This affects all code that imports ``PROJECTILE_COUNT`` from ``_config.py`` after the reload.
 
     - ``--model`` (optional):
         - If omitted, the model agent will act randomly.
         - If provided with a path, uses that model file.
         - If provided with no path (e.g. `--model`), then:
-            - If PROJECTILE_COUNT == 1, uses models/dqn_20251207_110251-1000.pt
-            - If PROJECTILE_COUNT == 2, uses models/dqn_20251207_111256-1000.pt
-            - If PROJECTILE_COUNT == 3, uses models/dqn_20251207_111658-1000.pt
-            - If PROJECTILE_COUNT == 4, uses models/dqn_20251207_111818-1000.pt
+            - If PROJECTILE_COUNT == 1, uses models/dqn_20251207_145714-1000.pt
+            - If PROJECTILE_COUNT == 2, uses models/dqn_20251207_145834-1000.pt
+            - If PROJECTILE_COUNT == 3, uses models/dqn_20251207_150021-1000.pt
+            - If PROJECTILE_COUNT == 4, uses models/dqn_20251207_150247-1000.pt
             - For any other PROJECTILE_COUNT, raises an error requiring a model path
 
     **Examples:**
@@ -126,37 +122,21 @@ if __name__ == "__main__":
         python main.py
         python main.py --model
         python main.py --model models/dqn_20251205_161156-100.pt
-        python main.py --projectile-count 3
     """
     parser = argparse.ArgumentParser(description="")
-    parser.add_argument("--projectile-count", type=int, default=None, help="Override the projectile count (overrides PROJECTILE_COUNT from _config.py)")
     parser.add_argument("--model", nargs="?", const="", type=str, default=None, help="Path to the trained model")
     args = parser.parse_args()
-
-    # If --projectile-count is supplied, update _config.json and reload _config.py
-    if args.projectile_count is not None:
-        import json
-        import importlib
-        config_path = os.path.join(os.path.dirname(__file__), "_config.json")
-        with open(config_path, "r") as f:
-            config_data = json.load(f)
-        config_data["projectile"]["count"] = args.projectile_count
-        with open(config_path, "w") as f:
-            json.dump(config_data, f, indent=4)
-        import _config
-        importlib.reload(_config)
-        PROJECTILE_COUNT = _config.PROJECTILE_COUNT
 
     # If --model is present but no path is provided, and PROJECTILE_COUNT in (1, 2, 3, 4), use a default model
     if args.model == "":
         if PROJECTILE_COUNT == 1:
-            args.model = "models/dqn_20251207_110251-1000.pt"
+            args.model = "models/dqn_20251207_145714-1000.pt"
         elif PROJECTILE_COUNT == 2:
-            args.model = "models/dqn_20251207_111256-1000.pt"
+            args.model = "models/dqn_20251207_145834-1000.pt"
         elif PROJECTILE_COUNT == 3:
-            args.model = "models/dqn_20251207_111658-1000.pt"
+            args.model = "models/dqn_20251207_150021-1000.pt"
         elif PROJECTILE_COUNT == 4:
-            args.model = "models/dqn_20251207_111818-1000.pt"
+            args.model = "models/dqn_20251207_150247-1000.pt"
         else:
             raise ValueError(
                 f"--model flag requires a path when PROJECTILE_COUNT is not 1, 2, 3, or 4. "

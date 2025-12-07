@@ -164,10 +164,18 @@ def train(env, n_episodes=DQN_EPISODE_COUNT_TRAIN, max_steps=DQN_MAX_STEPS):
     buffer = ReplayBuffer(DQN_MEMORY_SIZE)
  
     epsilon = DQN_EPSILON_START
-    epsilon_decay = n_episodes * DQN_EPSILON_DECAY  # Linear decay schedule
+    # Interpret DQN_EPSILON_DECAY as fraction of training episodes to decay over
+    total_decay_episodes = max(1, int(n_episodes * DQN_EPSILON_DECAY))
     steps_done = 0
 
     for episode in range(n_episodes):
+        # Linear per-episode epsilon schedule (computed once per episode)
+        frac_episode = min(1.0, episode / total_decay_episodes)
+        epsilon = max(
+            DQN_EPSILON_END,
+            DQN_EPSILON_START - (DQN_EPSILON_START - DQN_EPSILON_END) * frac_episode,
+        )
+
         state, _ = env.reset()
         total_reward = 0
         done = False
@@ -177,10 +185,12 @@ def train(env, n_episodes=DQN_EPISODE_COUNT_TRAIN, max_steps=DQN_MAX_STEPS):
             action = select_action(state, policy_net, epsilon, act_dim)
             next_state, reward, terminated, truncated, _ = env.step(action)
             steps_survived += 1
+
             # End episode if max_steps reached (truncated, no negative reward)
             if steps_survived >= max_steps:
                 truncated = True
             done = terminated or truncated
+            
             # Store transition in replay buffer
             buffer.push(state, action, reward, next_state, done)
             state = next_state
@@ -195,30 +205,43 @@ def train(env, n_episodes=DQN_EPISODE_COUNT_TRAIN, max_steps=DQN_MAX_STEPS):
                 next_states = torch.FloatTensor(batch[3])
                 dones = torch.FloatTensor(batch[4])
 
-                # Compute Q(s,a) and target Q-values
+                # Compute Q(s,a)
                 q_values = policy_net(states).gather(1, actions.unsqueeze(1)).squeeze(1)
-                next_q_values = target_net(next_states).max(1)[0]
+
+                # Double DQN target: use policy_net to select best next action,
+                # then evaluate that action with target_net to compute stable targets.
+                with torch.no_grad():
+                    best_next_actions = policy_net(next_states).argmax(dim=1, keepdim=True)
+                    next_q_values = target_net(next_states).gather(1, best_next_actions).squeeze(1)
+
                 expected_q_values = rewards + DQN_GAMMA * next_q_values * (1 - dones)
 
                 # Compute loss and update policy network
                 loss = torch.nn.MSELoss()(q_values, expected_q_values.detach())
                 optimizer.zero_grad()
                 loss.backward()
+
+                # Gradient clipping to avoid occasional exploding gradients
+                try:
+                    torch.nn.utils.clip_grad_norm_(policy_net.parameters(), 1.0)
+                except Exception:
+                    # If for some reason clipping isn't available, continue silently
+                    pass
+
                 optimizer.step()
 
             # Periodically update target network to match policy network
             if steps_done % DQN_TARGET_UPDATE_FREQUENCY == 0:
                 target_net.load_state_dict(policy_net.state_dict())
 
-            # Linearly decay epsilon for exploration/exploitation tradeoff
-            epsilon = max(DQN_EPSILON_END, DQN_EPSILON_START - steps_done / epsilon_decay)
+            # Advance global step counter (used for target updates)
             steps_done += 1
 
-        print(f"Episode {episode}, Total Reward: {total_reward}, Steps Survived: {steps_survived} ({(steps_survived/GAME_FPS):.2f} sec)")
+        print(f"Episode: {episode:4d}, Total Reward: {total_reward:>4.8f}, Steps Survived: {steps_survived:3d} ({(steps_survived/GAME_FPS):.2f} sec)")
 
     # Save the trained model with timestamp and episode count
     os.makedirs("models", exist_ok=True)
-    model_path = os.path.join("models", f"dqn_{datetime.now().strftime("%Y%m%d_%H%M%S")}-{n_episodes}.pt")
+    model_path = os.path.join("models", f"dqn_{datetime.now().strftime('%Y%m%d_%H%M%S')}-{n_episodes}.pt")
     torch.save(policy_net.state_dict(), model_path)
     print(f"Model saved to {model_path}")
 
