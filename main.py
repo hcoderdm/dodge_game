@@ -86,7 +86,7 @@ def main(model_path: str):
 
         # Update the display
         pygame.display.flip()
-        
+
         # Delay the loop to maintain a consistent FPS
         clock.tick(GAME_FPS)
     

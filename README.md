@@ -1,6 +1,8 @@
 # To Dodge: A CS50 Final Project
 
-A small grid-based dodge game where a human player and an optional AI (DQN) try to avoid (dodge) a barrage of bouncing projectiles, maximizing survival statistics within a limited timeframe.
+![Alt text](assets/start_menu.png)
+
+A small grid-based game where a human player and an optional AI (DQN) try to avoid (dodge) a barrage of bouncing projectiles, maximizing survival statistics within a limited timeframe.
 
 **Key files:** `main.py`, `game.py`, `dqn.py`, `player.py`, `projectile.py`, `screen.py`, `menu.py`, `_config.py`
 
@@ -37,6 +39,8 @@ pip install torch
 
 Running the game
 ----------------
+
+![Alt text](assets/game_running.png)
 
 - Play locally (human player + model agent). By default the model agent acts randomly unless you provide a `.pt` model file.
 
