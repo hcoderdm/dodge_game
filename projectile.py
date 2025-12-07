@@ -4,91 +4,105 @@ import math
 import pygame
 import random
 
-from _helpers import *
+from player import Player
+
 from _config import (
-    PROJECTILE_COLOR,
+    ASSET_SCALE,
     PROJECTILE_DRAG,
-    PROJECTILE_RADIUS,
-    PROJECTILE_RECT_BODY,
     PROJECTILE_RECT_IMAGE,
     PROJECTILE_RECT_SURFACE,
     PROJECTILE_RESTITUTION,
-    PROJECTILE_SPEED_MIN,
     PROJECTILE_SPEED_MAX,
-    SCREEN_INIT_RECT
+    PROJECTILE_SPEED_MIN
 )
 from _globals import globals
 
 
 class Projectile(pygame.sprite.Sprite):
+    """
+    
+    """
     rock_image = None
     _initialized = False
 
     @classmethod
     def _setup(cls):
         """
-        
+        Initialize the static rock_image for all Projectile instances.
+        Loads and scales the projectile image, or creates a fallback if loading fails.
         """
-        # Lazy-load pillar image once after pygame.init()
         surface = pygame.Surface(PROJECTILE_RECT_SURFACE.size, pygame.SRCALPHA)
         try:
             image = pygame.image.load("assets/rock.png").convert_alpha()
-            image = pygame.transform.scale(image, PROJECTILE_RECT_IMAGE.size)
-        except:
+            image = pygame.transform.scale_by(image, ASSET_SCALE)
+        except Exception:
+            # Fallback: magenta box if image load fails
             image = pygame.Surface(PROJECTILE_RECT_IMAGE.size)
             image.fill("#FF00FF")
-            pygame.draw.circle(image, PROJECTILE_COLOR, (PROJECTILE_RADIUS, PROJECTILE_RADIUS), PROJECTILE_RADIUS)
         surface.blit(image, PROJECTILE_RECT_IMAGE.topleft)
+
         cls.rock_image = surface
 
-    def __init__(self):
+    def __init__(self, target: Player):
         """
-        Initialize projectile with private methods for position, velocity, and acceleration.
+        Initialize a Projectile instance with position, velocity, and acceleration.
+        The projectile will target the given Player.
+
+        :param target: The Player instance to target.
+        :type target: Player
         """
+        super().__init__()
+
         if not Projectile._initialized:
             Projectile._setup()
             Projectile._initialized = True
 
-        super().__init__()
+        self.target = target
 
         self.image = Projectile.rock_image
+        self.position = pygame.Vector2(0, 0)
+        self.velocity = pygame.Vector2(0, 0)
+        self.acceleration = pygame.Vector2(0, 0)
+        self.angle = 0
+        self.rect = self.image.get_rect()
+        self.radius = (self.rect.width + self.rect.height) / 4
 
-        self.position = self._initial_position()
-        self.velocity = self._initial_velocity()
-        self.acceleration = self._initial_acceleration()
+        # Initialize (reset) dynamic state
+        self.reset()
 
+    def reset(self):
+        """
+        Reset the projectile's dynamic state to a random edge position, random velocity,
+        and zero acceleration. Angle is reset. Updates the rect to match position.
+        """
+        # Randomly choose a spawn edge and position
+        side = random.choice(["top", "right", "bottom", "left"])
+        if side == "top":
+            pos = pygame.Vector2(random.randint(0, globals.screen_rect.width), 0)
+        elif side == "right":
+            pos = pygame.Vector2(globals.screen_rect.width, random.randint(0, globals.screen_rect.height))
+        elif side == "bottom":
+            pos = pygame.Vector2(random.randint(0, globals.screen_rect.width), globals.screen_rect.height)
+        elif side == "left":
+            pos = pygame.Vector2(0, random.randint(0, globals.screen_rect.height))
+        self.position = pos
+
+        # Set a random velocity direction
+        self.velocity.xy = pygame.Vector2(1, 0).rotate_rad(random.uniform(0, 2 * math.pi)).xy
+        self.acceleration.xy = (0, 0)
         self.angle = 0
 
-        self.rect = self.image.get_rect()
+        # Update rect to match new position
         self.rect.center = self.position
 
-    def _initial_position(self):
-        """Private method to determine initial position vector."""
-        match random.choice(["top", "right", "bottom", "left"]):
-            case "top":
-                return pygame.Vector2(random.randint(0, globals.screen_rect.width), 0)
-            case "right":
-                return pygame.Vector2(globals.screen_rect.width, random.randint(0, globals.screen_rect.height))
-            case "bottom":
-                return pygame.Vector2(random.randint(0, globals.screen_rect.width), globals.screen_rect.height)
-            case "left":
-                return pygame.Vector2(0, random.randint(0, globals.screen_rect.height))
-    
-    def _initial_velocity(self):
-        """Private method to determine initial velocity vector."""
-        return pygame.Vector2(1, 0).rotate_rad(random.uniform(0, 2 * math.pi))
-
-    def _initial_acceleration(self):
-        """Private method to determine initial acceleration vector."""
-        return pygame.Vector2(0, 0)
-
-    def update(self, events, target=None):
+    def update(self, events: list[pygame.Event]):
         """
-        Update projectile position, velocity, and acceleration.
-        Implements drag and bounce acceleration. On bounce, projectiles aim toward the target.
-        Args:
-            events: pygame events
-            target: (x, y) tuple to aim at after bounce
+        Update the projectile's position, velocity, and acceleration.
+        Applies drag, clamps speed, handles wall bounces, and spins the image.
+        On bounce, accelerates toward the target if available.
+
+        :param events: List of pygame events.
+        :type events: list[pygame.Event]
         """
         # Apply drag (reduce velocity)
         self.velocity *= PROJECTILE_DRAG
@@ -103,39 +117,39 @@ class Projectile(pygame.sprite.Sprite):
         # Update position
         self.position += self.velocity
 
+        # Boolean to check for bounces
         bounced = False
-        # Bounce off left/right
-        if self.position.x - PROJECTILE_RADIUS < 0:
-            self.position.x = PROJECTILE_RADIUS
+
+        # Handle bounce off left/right walls
+        if self.position.x - self.radius < 0:
+            self.position.x = self.radius
             self.velocity.x *= -1
             bounced = True
-        elif self.position.x + PROJECTILE_RADIUS > globals.screen_rect.width:
-            self.position.x = globals.screen_rect.width - PROJECTILE_RADIUS
+        elif self.position.x + self.radius > globals.screen_rect.width:
+            self.position.x = globals.screen_rect.width - self.radius
             self.velocity.x *= -1
             bounced = True
 
-        # Bounce off top/bottom
-        if self.position.y - PROJECTILE_RADIUS < 0:
-            self.position.y = PROJECTILE_RADIUS
+        # Handle bounce off top/bottom walls
+        if self.position.y - self.radius < 0:
+            self.position.y = self.radius
             self.velocity.y *= -1
             bounced = True
-        elif self.position.y + PROJECTILE_RADIUS > globals.screen_rect.height:
-            self.position.y = globals.screen_rect.height - PROJECTILE_RADIUS
+        elif self.position.y + self.radius > globals.screen_rect.height:
+            self.position.y = globals.screen_rect.height - self.radius
             self.velocity.y *= -1
             bounced = True
 
-        # Accelerate on bounce: aim toward target
-        if bounced and target is not None:
-            direction = pygame.Vector2(target) - self.position
+        # Accelerate on bounce: aim toward target if available
+        if bounced and self.target is not None:
+            direction = pygame.Vector2(self.target.rect.center) - self.position
             if direction.length() > 0:
                 direction = direction.normalize()
             restitution_factor = random.gauss(PROJECTILE_RESTITUTION, PROJECTILE_RESTITUTION * 0.2)
             self.acceleration = direction * restitution_factor
-        
         elif bounced:
             restitution_factor = random.gauss(PROJECTILE_RESTITUTION, PROJECTILE_RESTITUTION * 0.2)
             self.acceleration = self.velocity.normalize() * restitution_factor
-        
         else:
             self.acceleration = pygame.Vector2(0, 0)
 
@@ -155,8 +169,9 @@ class Projectile(pygame.sprite.Sprite):
         self.acceleration.xy = tuple(round(i, 4) for i in self.acceleration.xy)
 
         # Spin logic: update angle and rotated image
-        self.angle += 5 * speed / PROJECTILE_RADIUS
+        self.angle += 2 * speed / self.radius
         rotated_image = pygame.transform.rotate(Projectile.rock_image, self.angle)
+        rotated_image.set_alpha(self.image.get_alpha())
         self.image = rotated_image
 
         self.rect.center = self.position
