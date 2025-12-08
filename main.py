@@ -48,6 +48,10 @@ def main(model_path: str):
         Handle game over state, display the game over menu, and restart the game if needed.
         """
         globals.state = GAME_STATE_OVER
+
+        globals.times["human"].append(globals.get_attempt_start("human"))
+        globals.times["model"].append(globals.get_attempt_start("model"))
+
         GameOverMenu(screen.surface).run_until_key(pygame.K_r)
         start()
 

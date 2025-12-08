@@ -256,8 +256,8 @@ class GameOverMenu(Menu):
         self.subtitle_text = self.font_medium.render(" Press [r] to reset ", MENU_FONT_ANTIALIASING, "#FFFFFF", MENU_FONT_COLOR_PRIMARY)
         self.info_topleft_text = self.font_small.render("A CS50 Final Project", MENU_FONT_ANTIALIASING, MENU_FONT_COLOR_DARK)
         self.info_topright_text = self.font_small.render("Created by D. Mir. '29", MENU_FONT_ANTIALIASING, MENU_FONT_COLOR_DARK)
-        self.info_bottomleft_text = self.font_small.render(f"-Human-\nMin: {globals.get_min_time("human"):.2f}s\nMax: {globals.get_max_time("human"):.2f}s\nAvg: {globals.get_avg_time("human"):.2f}s", MENU_FONT_ANTIALIASING, MENU_FONT_COLOR_DARK)
-        self.info_bottomright_text = self.font_small.render(f"-Model-\nMin: {globals.get_min_time("model"):.2f}s\nMax: {globals.get_max_time("model"):.2f}s\nAvg: {globals.get_avg_time("model"):.2f}s", MENU_FONT_ANTIALIASING, MENU_FONT_COLOR_DARK)
+        self.info_bottomleft_text = self.font_small.render(f"-Human-\nRounds: {globals.get_attempt_number("human")}\nMin: {globals.get_min_time("human"):.2f}s\nMax: {globals.get_max_time("human"):.2f}s\nAvg: {globals.get_avg_time("human"):.2f}s", MENU_FONT_ANTIALIASING, MENU_FONT_COLOR_DARK)
+        self.info_bottomright_text = self.font_small.render(f"-Model-\nRounds: {globals.get_attempt_number("model")}\nMin: {globals.get_min_time("model"):.2f}s\nMax: {globals.get_max_time("model"):.2f}s\nAvg: {globals.get_avg_time("model"):.2f}s", MENU_FONT_ANTIALIASING, MENU_FONT_COLOR_DARK)
 
         # Create image surfaces to render
         self.backdrop_image = pygame.transform.scale_by(pygame.image.load("assets/stony_backdrop.png").convert_alpha(), 2)

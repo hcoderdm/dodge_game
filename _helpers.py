@@ -41,3 +41,22 @@ def create_mask(src_path: str, dst_path: str, outline_color: tuple = (255, 255, 
     # Save the outlined image to the destination path
     pygame.image.save(outline_img, dst_path)
     print(f"Saved outlined image to {dst_path}")
+
+
+def scale_pixel_art(src_path, dst_path, factor=4):
+    """
+    Load an image, scale it by the given integer factor using nearest-neighbor (no blur), and save to dst_path.
+    
+    :param src_path: Path to the source image file.
+    :param dst_path: Path to save the scaled image.
+    :param factor: Integer scaling factor (default: 4).
+    """
+    if not os.path.isfile(src_path):
+        raise FileNotFoundError(f"Input file not found: {src_path}")
+    if not isinstance(factor, int) or factor < 1:
+        raise ValueError("Scaling factor must be a positive integer.")
+    img = pygame.image.load(src_path)
+    w, h = img.get_size()
+    img_scaled = pygame.transform.scale(img, (w*factor, h*factor))
+    pygame.image.save(img_scaled, dst_path)
+    print(f"Saved {factor}x scaled image to {dst_path}")
