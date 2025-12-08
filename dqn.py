@@ -14,7 +14,6 @@ from _config import (
     DQN_EPSILON_DECAY,
     DQN_EPSILON_END,
     DQN_EPSILON_START,
-    DQN_EPISODE_COUNT_DEFAULT,
     DQN_EPISODE_COUNT_TEST,
     DQN_EPISODE_COUNT_TRAIN,
     DQN_GAMMA,
@@ -286,46 +285,6 @@ def test(env, model_path="models", n_episodes=DQN_EPISODE_COUNT_TEST):
     avg_reward = np.mean(total_rewards)
     print(f"Average reward over {n_episodes} episodes: {avg_reward}")
 
-
-def show(env, model_path: str):
-    """
-    Runs the game in real time with the trained DQN agent controlling the player.
-
-    :param env: The RL environment.
-    :type env: DodgeEnv
-    :param model_path: Path to the trained model file.
-    :type model_path: str
-    """
-    obs_dim = env.observation_space.shape[0]
-    act_dim = env.action_space.n
-
-    # Load trained policy network for visualization
-    policy_net = DQN(obs_dim, act_dim)
-    policy_net.load_state_dict(torch.load(model_path))
-    policy_net.eval()
-
-    state, _ = env.reset()
-    done = False
-    running = True
-    while running:
-        # Handle window close event
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                running = False
-                pygame.quit()
-                return
-        
-        # Always use greedy policy (epsilon=0) for visualization
-        action = select_action(state, policy_net, 0.0, act_dim)
-        next_state, reward, terminated, truncated, _ = env.step(action)
-        env.render()
-        done = terminated or truncated
-        if done:
-            # Reset environment on episode end
-            state, _ = env.reset()
-        else:
-            state = next_state
-
 if __name__ == "__main__":
     """
     Command-line interface for training, testing, or visualizing a DQN agent.
@@ -336,14 +295,12 @@ if __name__ == "__main__":
 
         python dqn.py --train --episodes 1000
         python dqn.py --test --model models/dqn_YYYYMMDD_HHMMSS-1000.pt --episodes 100
-        python dqn.py --show --model models/dqn_YYYYMMDD_HHMMSS-1000.pt
 
     **Options:**
 
     - ``--train``: Train the DQN agent.
     - ``--test``: Test the DQN agent.
-    - ``--show``: Visualize the DQN agent in real time.
-    - ``--model``: Path to a trained model file (required for test/show if not using latest).
+    - ``--model``: Path to a trained model file (required for test if not using latest).
     - ``--episodes``: Number of episodes (required for train/test).
     - ``--max_steps``: Maximum steps per episode before truncation.
 
@@ -353,14 +310,12 @@ if __name__ == "__main__":
 
         python dqn.py --train --episodes 1000
         python dqn.py --test --episodes 100
-        python dqn.py --show
     """
     from game import ModelGameHandler
     
-    parser = argparse.ArgumentParser(description="Train, test, or show DQN agent for DodgeEnv using PyTorch.")
+    parser = argparse.ArgumentParser(description="Train or test DQN agent for DodgeEnv using PyTorch.")
     parser.add_argument("--train", action="store_true", help="Train the DQN agent")
     parser.add_argument("--test", action="store_true", help="Test the DQN agent")
-    parser.add_argument("--show", action="store_true", help="Show the DQN agent in real time")
     parser.add_argument("--model", type=str, default=None, help="Path to the trained model")
     parser.add_argument("--episodes", type=int, required=False, help="Number of episodes (required for train and test)")
     parser.add_argument("--max_steps", type=int, default=DQN_MAX_STEPS, help="Maximum steps per episode before truncation")
@@ -406,19 +361,7 @@ if __name__ == "__main__":
             raise ValueError("--episodes is required for testing.")
         test(env, model_path, args.episodes)
 
-    # Show mode (visualize agent)
-    elif args.show:
-        model_path = args.model
-        # Use latest model if none specified
-        if not model_path:
-            model_path = get_latest_model()
-            if not model_path:
-                print("Error: No trained model found in models/. Please train a model first.")
-                exit(1)
-            print(f"No model specified. Using most recent model: {model_path}")
-        show(env, model_path)
-
     # No valid flag provided
     else:
-        print("Error: You must provide one of the flags --train, --test, or --show.")
+        print("Error: You must provide one of the flags --train, or --test")
         exit(1)

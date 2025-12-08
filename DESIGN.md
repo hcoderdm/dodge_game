@@ -1,4 +1,5 @@
-**Project Design and Implementation**
+Project Design and Implementation
+---
 
 This document provides a technical tour of the `to_dodge` project: how the game is structured, how the DQN agent is implemented and trained, and the motivations behind key design decisions.
 
@@ -94,7 +95,7 @@ Note: collisions are given a strong terminal penalty of `-100` in `GameHandler.s
 
 Training proceeds episode-by-episode: the agent interacts with the `ModelGameHandler` environment, stores transitions, and when the replay buffer has at least `DQN_BATCH_SIZE` samples it performs gradient steps using random minibatches. Episodes are truncated after `DQN_MAX_STEPS` to avoid extremely long runs. Models are serialized with `torch.save(policy_net.state_dict(), path)` into the `models/` directory with a timestamp and episode count in the filename.
 
-Design rationale for DQN choices
+**Design rationale for DQN choices**
 
 - MLP instead of CNN: observations are explicit, structured state vectors (positions/velocities) so dense networks are worthwhile and sufficient.
 
@@ -112,8 +113,8 @@ Separation provides a clean contract: `GameHandler` contains the deterministic r
 
 - Observation scope: The current observation vector includes all projectiles. If `PROJECTILE_COUNT` varies, the observation size changes accordingly; this is handled by `ModelGameHandler` by querying `observation_function()` at reset to construct the Gym `Box` shape.
 
-- Tunable hyperparameters: the files `_config.json` and `_config.py` provide all shared constants for the project. The truth source JSON file loaded by `_config.py`, which exposes the values as Python variables.
+- Tunable hyperparameters: the files `_config.json` and `_config.py` provide all shared constants for the project. The truth source JSON file is loaded by `_config.py`, which exposes the values as Python variables.
 
 - Shared Globals: the `_globals.py` module holds a mutable global state shared across modules with information such as the current game state, screen size, and timing. This enables coordination between different parts of the game loop and handlers, especially for tracking statistics.
 
-- Reward shaping: Current reward combines center attraction and projectile avoidance plus a survival bonus. It avoids an observed problem where the model would perpetually hug a corner position.
+- Reward shaping: The current reward function combines center attraction and projectile avoidance plus a survival bonus. It avoids an observed problem where the model would perpetually hug a corner position.
